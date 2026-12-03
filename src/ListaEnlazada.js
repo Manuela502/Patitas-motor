@@ -125,6 +125,54 @@ class ListaEnlazada {
 
     return null;
   }
+
+  _tamanioRecursivo(nodo) {
+    if (nodo === null) {
+      return 0;
+    }
+    return 1 + this._tamanioRecursivo(nodo.siguiente);
+  }
+
+  tamanioRecursivo() {
+    return this._tamanioRecursivo(this.cabeza);
+  }
+
+  _costoTotalRecursivo(nodo, selectorCosto) {
+    if (nodo === null) {
+      return 0;
+    }
+    return selectorCosto(nodo.dato) + this._costoTotalRecursivo(nodo.siguiente, selectorCosto);
+  }
+
+  costoTotalRecursivo(selectorCosto = (at) => at.costo || 0) {
+    return this._costoTotalRecursivo(this.cabeza, selectorCosto);
+  }
+
+  _buscarRecursivo(nodo, condicion) {
+    if (nodo === null) {
+      return null;
+    }
+    if (condicion(nodo.dato)) {
+      return nodo.dato;
+    }
+    return this._buscarRecursivo(nodo.siguiente, condicion);
+  }
+
+  buscarRecursivo(condicion) {
+    return this._buscarRecursivo(this.cabeza, condicion);
+  }
+
+  _imprimirAlReves(nodo, formatear) {
+    if (nodo === null) {
+      return;
+    }
+    this._imprimirAlReves(nodo.siguiente, formatear);
+    console.log(formatear(nodo.dato));
+  }
+
+  imprimirAlReves(formatear = (dato) => dato) {
+    this._imprimirAlReves(this.cabeza, formatear);
+  }
 }
 
 

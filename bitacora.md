@@ -134,3 +134,61 @@ Supongamos las atenciones `A` y `B` en el historial de Lola (y al eliminar `A`, 
 | `ListaEnlazada` | Secuencial (simple, con `cabeza` y `cola`) | Historial clínico cronológico por mascota (`RegistroClinico`) | `agregarAlInicio` / `agregarAlFinal`: $O(1)$ tiempo; `buscar` / `insertarDespuesDe` / `eliminar`: $O(n)$ tiempo; espacio $O(1)$ extra por operación |
 | `Cola` | FIFO (*First In, First Out*) con `frente` y `final` | Sala de espera (`urgencias` y `generales` en `Recepcion`) | `encolar` / `desencolar` / `verFrente` / `estaVacia` / `tamanio`: $O(1)$ tiempo, $O(1)$ espacio |
 | `Pila` | LIFO (*Last In, First Out*) con `tope` | Pilas de `deshacer` y `rehacer` en `Editor` | `apilar` / `desapilar` / `verTope` / `estaVacia` / `tamanio`: $O(1)$ tiempo, $O(1)$ espacio |
+
+## Diseño recursivo del catálogo (`MiniReto 9`)
+
+1. **`contarServicios(categoria)`**
+   - **Caso base:** `subcategorias` está vacío (`[]`); solo suma los servicios directos de `categoria` (`categoria.servicios.length`).
+   - **Reducción:** cada llamada desciende a una `sub` dentro de `categoria.subcategorias`.
+   - **Combinación:** suma `categoria.servicios.length` más el resultado de `contarServicios(sub)` para cada subcategoría.
+
+2. **`listarCatalogo(categoria, nivel = 0)`**
+   - **Caso base:** `subcategorias` está vacío (`[]`) tras imprimir el nombre de la categoría y sus servicios directos con sangría `"  ".repeat(nivel)`.
+   - **Reducción:** invoca `listarCatalogo(sub, nivel + 1)` aumentando `nivel`.
+   - **Combinación:** imprime cada rama en orden jerárquico según su profundidad.
+
+3. **`profundidad(categoria)`**
+   - **Caso base:** `subcategorias` está vacío (`[]`); retorna `1` (esta categoría en sí es un nivel).
+   - **Reducción:** evalúa `profundidad(sub)` para cada subcategoría hija.
+   - **Combinación:** devuelve `1 + maxProfundidadHijos` (o `1` si no tiene hijos).
+
+## Traza de la pila de llamadas: `contarServicios(cirugias)`
+Supongamos `cirugias` tiene `0` servicios propios y dos hijos: `Esterilización` (`2` servicios, `0` subcategorías) y `Limpieza dental` (`1` servicio, `0` subcategorías):
+- `push contarServicios(Cirugías)`
+  - `push contarServicios(Esterilización)` → sin subcategorías → retorna `2` (`pop`)
+  - `push contarServicios(Limpieza dental)` → sin subcategorías → retorna `1` (`pop`)
+- Combina `0 + 2 + 1 = 3` → retorna `3` (`pop`)
+
+## Error común: aplicar el descuento en cada llamada recursiva (`MiniReto 10`)
+
+El paquete de una categoría tiene un **10 % de descuento sobre el total** de sus servicios (`precio * 0.90`).
+
+- **Cálculo correcto (descuento una sola vez al final):**
+  En `"Cirugías"` los servicios suman `$280.000 + $350.000 + $150.000 = $780.000`.
+  Aplicando el 10 % de descuento una sola vez al final: `$780.000 * 0.90 = $702.000`.
+
+- **Por qué es incorrecto descontar en cada llamada recursiva:**
+  Si cada llamada aplica `* 0.90` al subir desde las subcategorías, los servicios de niveles más profundos se descuentan varias veces (`0.90 * 0.90`, `0.90^3`, etc.) y además el descuento deja de ser un 10 % plano sobre el paquete completo. Por ejemplo, si un servicio de `$100.000` pasa por 3 niveles descontando `10 %` en cada paso, quedaría en `$100.000 * 0.9 * 0.9 * 0.9 = $72.900` (un 27.1 % de descuento real en vez del 10 %).
+
+  ## Recursión en `ListaEnlazada` (`MiniReto 11`)
+
+### Por qué `imprimirAlReves()` invierte el orden sin arreglos ni pilas explícitas
+Cada llamada recursiva `imprimirAlReves(nodo.siguiente)` apila un marco (*stack frame*) en la **pila de llamadas (*call stack*)** del motor antes de ejecutar lo que va después de la llamada. Al llegar al caso base (`nodo === null`), las llamadas empiezan a desapilarse en orden **LIFO** (última en entrar, primera en salir): primero vuelve el último nodo, se imprime, luego vuelve el penúltimo, se imprime, y así hasta llegar a `cabeza`. La pila de llamadas actúa como la pila implícita del recorrido inverso.
+
+### Prueba con 100.000 atenciones y desbordamiento de pila
+Al llamar `tamanioRecursivo()` en una `ListaEnlazada` con `100.000` nodos, se intentan abrir `100.000` marcos simultáneos en la pila de llamadas. Al superar el límite de profundidad permitido por el motor V8/Node.js, se lanza `RangeError: Maximum call stack size exceeded`.
+- **Relación con memoria $O$:** la recursión simple sobre una lista de tamaño $n$ usa **$O(n)$ de memoria en la pila de llamadas** (un marco por nodo hasta llegar a `null`), mientras que un bucle `while` iterativo usa **$O(1)$ de memoria adicional** y no satura el *call stack*.
+
+### Comparativa: Iterativo vs. Recursivo en `ListaEnlazada`
+
+| Operación | Iterativo (Tiempo / Espacio) | Recursivo (Tiempo / Espacio *call stack*) |
+| :--- | :--- | :--- |
+| Tamaño (`tamanio` / `tamanioRecursivo`) | $O(1)$ con contador (o $O(n)$ recorriendo) / $O(1)$ | $O(n)$ / $O(n)$ |
+| Costo total (`costoTotalRecursivo` vs bucle `recorrer`) | $O(n)$ / $O(1)$ | $O(n)$ / $O(n)$ |
+| Buscar (`buscar` vs `buscarRecursivo`) | $O(n)$ / $O(1)$ | $O(n)$ / $O(n)$ |
+| Imprimir al revés (`imprimirAlReves`) | Con pila/arreglo auxiliar: $O(n)$ / $O(n)$ | $O(n)$ / $O(n)$ (usando *call stack* implícita) |
+
+### Versión oficial elegida para cada operación en el motor
+- **Tamaño:** versión iterativa / campo `tamanio` ($O(1)$ o $O(n)$ con $O(1)$ de espacio), porque con `100.000` registros la recursiva desborda la pila.
+- **Costo total y búsqueda:** versiones iterativas (`recorrer` / `buscar`), ya que hacen el mismo trabajo de tiempo $O(n)$ pero con espacio constante $O(1)$, seguro ante historiales largos.
+- **Imprimir al revés:** versión recursiva `imprimirAlReves()` para historiales normales de clínica (de extensión moderada), por su claridad y porque evita crear estructuras auxiliares en memoria cuando el volumen es razonable.
