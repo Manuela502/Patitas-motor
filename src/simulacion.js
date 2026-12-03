@@ -1,6 +1,6 @@
 const RegistroClinico = require("./RegistroClinico");
 const Recepcion = require("./Recepcion");
-const Editor = require("./Editor");
+const Editor = require("./dominio/Editor");
 
 function horaAMinutos(hhmm) {
   const [h, m] = hhmm.split(":").map(Number);

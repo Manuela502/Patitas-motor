@@ -3,7 +3,7 @@ const {
   contarServicios,
   listarCatalogo,
   profundidad,
-} = require("../src/catalogo");
+} = require("../src/dominio/catalogo");
 
 listarCatalogo(catalogo);
 console.log("\nTotal de servicios:", contarServicios(catalogo));
@@ -14,7 +14,7 @@ const {
   rutaDeServicio,
   precioPaquete,
   serviciosEnRango,
-} = require("../src/catalogo");
+} = require("../src/dominio/catalogo");
 
 console.log("\n=== Pruebas MiniReto 10 ===");
 console.log("1. buscarServicio (primer nivel - Rabia):", buscarServicio(catalogo, "Rabia"));
